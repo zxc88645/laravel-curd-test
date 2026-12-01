@@ -32,8 +32,6 @@ jobs:
     env:
       APP_ENV: testing
       APP_KEY: base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
-      DB_HOST: 127.0.0.1
-      DB_PASSWORD: ci-testing-only
       TELESCOPE_ENABLED: 'false'
     steps:
       - uses: actions/checkout@v4
@@ -52,10 +50,12 @@ jobs:
       - run: npm ci && npm run build
       - name: Run tests
         env:
+          DB_HOST: 127.0.0.1
+          DB_PASSWORD: ci-testing-only
           DB_PORT: ${{ job.services.mysql.ports[3306] }}
         run: |
           config=phpunit.xml
-          if [ "${{ matrix.database }}" = mysql ]; then config=phpunit.mysql.xml; fi
+          if [ "${{ matrix.database }}" = mysql ]; then config=phpunit.mysql.xml; else unset DB_HOST DB_PASSWORD DB_PORT; fi
           vendor/bin/phpunit -c "$config" --fail-on-skipped --fail-on-incomplete --fail-on-risky --fail-on-warning --log-junit junit.xml
       - uses: actions/upload-artifact@v4
         if: always()
