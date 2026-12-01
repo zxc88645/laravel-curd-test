@@ -4,6 +4,10 @@ services:
     ports: !reset []
   mysql:
     ports: !reset []
+    volumes:
+      - sail-mysql:/var/lib/mysql
     environment:
       MYSQL_ROOT_HOST: localhost
+      MYSQL_ROOT_PASSWORD: ${DB_PASSWORD:?test password required}
+      MYSQL_PASSWORD: ${DB_PASSWORD:?test password required}
       MYSQL_ALLOW_EMPTY_PASSWORD: !reset null
