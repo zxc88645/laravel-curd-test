@@ -1,0 +1,9 @@
+services:
+  laravel.test:
+    image: ${COMPOSE_PROJECT_NAME}/app:php83
+    ports: !reset []
+  mysql:
+    ports: !reset []
+    environment:
+      MYSQL_ROOT_HOST: localhost
+      MYSQL_ALLOW_EMPTY_PASSWORD: !reset null
