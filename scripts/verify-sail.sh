@@ -14,7 +14,7 @@ unset DB_URL DATABASE_URL DB_SOCKET DB_CONNECTION DB_HOST DB_PORT DB_DATABASE DB
 export COMPOSE_PROJECT_NAME="$project"
 export WWWUSER="$(id -u)" WWWGROUP="$(id -g)"
 export DB_PASSWORD="$(openssl rand -hex 24)"
-cp .env.testing.example .env
+grep -v '^DB_PASSWORD=' .env.testing.example > .env
 printf '\nDB_PASSWORD=%s\n' "$DB_PASSWORD" >> .env
 docker run --rm -u "$WWWUSER:$WWWGROUP" -e COMPOSER_HOME=/tmp/composer -v "$work:/var/www/html" -w /var/www/html laravelsail/php83-composer:latest composer install --no-interaction --prefer-dist --no-scripts
 dc() { docker compose --project-name "$project" --env-file .env -f docker-compose.yml -f compose.testing.yml "$@"; }
@@ -35,16 +35,21 @@ app composer validate --strict
 app composer check-platform-reqs --lock
 app composer install --no-interaction --prefer-dist
 app composer check-platform-reqs
-app php artisan key:generate
+app php artisan key:generate --force
 app php artisan config:clear
 app npm ci
 app npm run build
 app php vendor/bin/phpunit -c phpunit.mysql.xml --filter DatabaseCompatibilityTest
 app php artisan migrate --env=testing
-app php vendor/bin/phpunit -c phpunit.mysql.xml --fail-on-skipped --fail-on-incomplete --fail-on-warning --fail-on-risky --log-junit /var/www/html/mysql.xml | tee "$out/mysql.log"
-cp mysql.xml "$out/"
+if app php -r 'exit(42);'; then echo "Unexpected container exit status" >&2; exit 1; else test "$?" -eq 42; fi
+set +e
+app php vendor/bin/phpunit -c phpunit.mysql.xml --fail-on-skipped --fail-on-incomplete --fail-on-warning --fail-on-risky --log-junit /var/www/html/mysql.xml 2>&1 | tee "$out/mysql.log"
+statuses=("${PIPESTATUS[@]}")
+set -e
+if [[ -f mysql.xml ]]; then cp mysql.xml "$out/"; fi
+if (( statuses[0] != 0 || statuses[1] != 0 )); then exit 1; fi
 app php artisan config:cache --env=testing
-app php artisan config:show telescope
+app php artisan tinker --execute='if (config("telescope.enabled") !== false) { throw new RuntimeException("Telescope must be disabled"); }'
 app php artisan config:clear
 app php vendor/bin/pint --test
 app composer audit --locked
