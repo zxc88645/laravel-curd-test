@@ -11,7 +11,7 @@ class DatabaseCompatibilityTest extends TestCase
     {
         $connection = DB::connection();
 
-        $this->assertSame(getenv('DB_CONNECTION'), $connection->getDriverName());
+        $this->assertSame(config('database.default'), $connection->getDriverName());
 
         if ($connection->getDriverName() === 'mysql') {
             $server = $connection->selectOne('SELECT VERSION() AS version, DATABASE() AS db');
