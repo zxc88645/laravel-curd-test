@@ -27,7 +27,10 @@ cleanup() {
 }
 trap cleanup EXIT
 dc build
-dc up -d --wait --wait-timeout 180
+if ! dc up -d --wait --wait-timeout 180; then
+  dc logs --no-color mysql 2>&1 | sed "s/$DB_PASSWORD/[redacted]/g" | tee "$out/mysql-startup.log" >&2
+  exit 1
+fi
 app() { dc exec -T -u sail laravel.test "$@"; }
 app php -r 'exit(PHP_MAJOR_VERSION === 8 && PHP_MINOR_VERSION === 3 && extension_loaded("pdo_mysql") ? 0 : 1);'
 app php -v | tee "$out/php.txt"
