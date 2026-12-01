@@ -3,11 +3,24 @@ services:
     image: ${COMPOSE_PROJECT_NAME}/app:php83
     ports: !reset []
   mysql:
+    image: mysql:8.0
     ports: !reset []
-    volumes:
+    volumes: !override
       - sail-mysql:/var/lib/mysql
     environment:
       MYSQL_ROOT_HOST: localhost
       MYSQL_ROOT_PASSWORD: ${DB_PASSWORD:?test password required}
       MYSQL_PASSWORD: ${DB_PASSWORD:?test password required}
       MYSQL_ALLOW_EMPTY_PASSWORD: !reset null
+    healthcheck:
+      test:
+        - CMD
+        - mysql
+        - --protocol=TCP
+        - --host=127.0.0.1
+        - --user=${DB_USERNAME:?test user required}
+        - --password=${DB_PASSWORD:?test password required}
+        - --database=${DB_DATABASE:?test database required}
+        - --execute=SELECT 1
+      interval: 2s
+      retries: 60
