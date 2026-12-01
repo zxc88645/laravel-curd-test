@@ -11,6 +11,14 @@ abstract class TestCase extends BaseTestCase
     {
         $app = parent::createApplication();
         $driver = $app['config']->get('database.default');
+        if (! $app->environment('testing') || $app->configurationIsCached()) {
+            throw new RuntimeException('Tests require the testing environment and uncached configuration.');
+        }
+
+        if (! in_array($driver, ['sqlite', 'mysql'], true)) {
+            throw new RuntimeException('Unsupported test database driver.');
+        }
+
         $connection = $app['db']->connection();
 
         $safe = $driver === 'sqlite'
@@ -25,8 +33,8 @@ abstract class TestCase extends BaseTestCase
                 && empty($connection->getConfig('unix_socket'));
         }
 
-        if (! $app->environment('testing') || ! $safe || $app->configurationIsCached()) {
-            throw new RuntimeException('Unsafe test database or cached configuration.');
+        if (! $safe) {
+            throw new RuntimeException('Unsafe test database: use in-memory SQLite or the dedicated MySQL testing account.');
         }
 
         return $app;
