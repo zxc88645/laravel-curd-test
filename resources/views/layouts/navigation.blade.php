@@ -18,9 +18,11 @@
                     <x-nav-link :href="route('posts.index')" :active="request()->routeIs('posts.index')">
                         {{ __('Posts') }}
                     </x-nav-link>
-                    <x-nav-link :href="route('telescope')" :active="request()->routeIs('telescope')">
-                        {{ __('telescope') }}
-                    </x-nav-link>
+                    @if (\Illuminate\Support\Facades\Route::has('telescope'))
+                        <x-nav-link :href="route('telescope')" :active="request()->routeIs('telescope')">
+                            {{ __('telescope') }}
+                        </x-nav-link>
+                    @endif
                 </div>
             </div>
 
